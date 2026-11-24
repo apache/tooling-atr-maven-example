@@ -1,0 +1,92 @@
+# Licensed to the Apache Software Foundation (ASF) under one
+# or more contributor license agreements.  See the NOTICE file
+# distributed with this work for additional information
+# regarding copyright ownership.  The ASF licenses this file
+# to you under the Apache License, Version 2.0 (the
+# "License"); you may not use this file except in compliance
+# with the License.  You may obtain a copy of the License at
+#
+#       http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+
+name: Release with tooling-actions/upload-to-atr
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version, default: current version without -SNAPSHOT'
+        required: false
+
+# clear all permissions for GITHUB_TOKEN
+permissions: { }
+
+jobs:
+  release:
+    runs-on: ubuntu-26.04
+
+    permissions:
+      # push release commits and tag
+      contents: write
+      # GitHub OIDC token exchanged by atr-maven-plugin for an ATR JWT (Trusted Publishing)
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # release:prepare pushes release commits and tag
+          persist-credentials: true
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: 17
+          distribution: 'zulu'
+
+      - name: Check site build
+        run: mvn -e -B -V site site:stage
+
+      - name: Configure Git user
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Prepare and Build Release with Maven, upload to ATR
+        env:
+          VERSION: ${{ inputs.version }}
+          # also used by Maven builds forked by release plugin
+          # split local repository - installed artifacts go to a temporary directory
+          MAVEN_ARGS: >-
+            -ntp
+            -Daether.enhancedLocalRepository.split=true
+            -Daether.enhancedLocalRepository.localPrefix=${{ runner.temp }}/installed
+        run: mvn release:prepare release:perform -e -B -V -DreleaseVersion="$VERSION"
+
+      - name: Prepare content for ATR
+        id: atr-compose
+        run: |
+          mkdir atr-compose
+          cp target/checkout/target/*-source-release.* atr-compose/
+          # consolidate everything that should be uploaded for release composition: sboms, njord bundle, or anything else
+          echo "key=$(yq -r '.project.metadata.key' .asf.yaml)" >> "$GITHUB_OUTPUT"
+          echo "commit=$(cd target/checkout && git rev-parse HEAD)"
+
+      # https://github.com/apache/tooling-actions/tree/main/upload-to-atr
+      - name: Upload to ATR
+        uses: apache/tooling-actions/upload-to-atr@7f40f0687f910141bc30c9d7070b2faa7cbb5cdf
+        with:
+          version: ${{ inputs.version }}
+          project: ${{ steps.atr-compose.outputs.key }}
+          source-commit: ${{ steps.atr-compose.outputs.commit }}
+          src: atr-compose
+
+      - name: Build site for release
+        run: mvn -f target/checkout -e -B -V site site:stage
+  
+      #- name: Publish site for release
+      #  run: mvn -f target/checkout -e -B -V scm-publish:publish-scm
