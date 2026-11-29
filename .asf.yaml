@@ -16,14 +16,13 @@
 # under the License.
 
 github:
-  description: "Apache Tooling ATR Maven Example - Trusted Publishing PoC for Maven projects"
+  description: "Apache Tooling ATR Maven Example - upload from GitHub Actions PoC for Maven projects"
   homepage: https://github.com/apache/tooling-atr-maven-example
   labels:
     - apache
     - tooling
     - atr
     - maven
-    - trusted-publishing
   features:
     wiki: false
     issues: true
@@ -45,7 +44,7 @@ github:
       rules:
         - type: deletion
         - type: non_fast_forward
-        # required by ATR Trusted Publishing protection check
+        # required by ATR GH Action upload protection check
         - type: creation
 
 notifications:
@@ -59,8 +58,8 @@ project:
     key: tooling-atr-maven-example
     committee: tooling
     name: Apache Tooling ATR Maven Example
-    description: Proof of concept of ATR Trusted Publishing for projects built with
-      Maven, released in GitHub Actions with the standard Maven release process.
+    description: Proof of concept of ATR upload from GitHub Actions for projects built with
+      Maven, released in GitHub Actions with the classical Maven TLP's release process.
     homepage: https://github.com/apache/tooling-atr-maven-example
     download_page: https://downloads.apache.org/tooling/
     bug_database: https://github.com/apache/tooling-atr-maven-example/issues

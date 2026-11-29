@@ -32,7 +32,7 @@ under the License.
   <packaging>pom</packaging>
 
   <name>Apache Tooling ATR Maven Example</name>
-  <description>Proof of concept of ATR Trusted Publishing for projects built with Maven.</description>
+  <description>Proof of concept of ATR upload from GitHub Actions for projects built with Maven.</description>
   <url>https://github.com/apache/tooling-atr-maven-example</url>
 
   <modules>
