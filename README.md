@@ -22,13 +22,17 @@ under the License.
 This is an example project issued by Tooling at the ASF. It contains no user facing functionality.
 We do not make guarantees about any of its content, nor the continued existence of this project.
 
-It is a proof of concept of [ATR Trusted Publishing](https://releases.apache.org/docs/trusted-publishing)
-for projects built with Maven, see [apache/tooling-trusted-releases#1844](https://github.com/apache/tooling-trusted-releases/issues/1844).
-The release runs in GitHub Actions with the standard Maven release process,
-as described in [Publishing Maven Artifacts](https://infra.apache.org/publishing-maven-artifacts.html).
+It is a proof of concept of [ATR upload from GitHub Actions](https://releases.apache.org/docs/github-actions-uploads)
+for projects built with Maven.
+The release runs in GitHub Actions with:
+- the [usual Maven TLP release process](https://maven.apache.org/developers/release/maven-project-release-procedure.html)
+- based on `mvn release:prepare release:perform`,
+- as supported by [ASF Parent POM](https://maven.apache.org/pom/asf/),
+- and [Publishing Maven Artifacts to Maven Central](https://infra.apache.org/publishing-maven-artifacts.html).
 
 ## Links
 
-- [ATR project](https://releases.apache.org/projects/tooling-atr-maven-example)
+- [ATR upload from GitHub Actions](https://releases.apache.org/docs/github-actions-uploads)
+- [`tooling-atr-maven-example` project on ATR](https://releases.apache.org/projects/tooling-atr-maven-example)
 - [ATR Maven Plugin](https://apache.github.io/tooling-atr-maven-plugin/)
 - [ASF parent POM](https://maven.apache.org/pom/asf/)

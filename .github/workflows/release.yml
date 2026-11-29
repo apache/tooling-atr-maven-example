@@ -34,7 +34,7 @@ jobs:
     permissions:
       # push release commits and tag
       contents: write
-      # GitHub OIDC token exchanged by atr-maven-plugin for an ATR JWT (Trusted Publishing)
+      # GitHub OIDC token exchanged by atr-maven-plugin for an ATR JWT upload from GitHub Actions
       id-token: write
 
     steps:
