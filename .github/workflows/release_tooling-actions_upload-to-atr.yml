@@ -74,13 +74,14 @@ jobs:
           cp target/checkout/target/*-source-release.* atr-compose/
           # consolidate everything that should be uploaded for release composition: sboms, njord bundle, or anything else
           echo "key=$(yq -r '.project.metadata.key' .asf.yaml)" >> "$GITHUB_OUTPUT"
-          echo "commit=$(cd target/checkout && git rev-parse HEAD)"
+          echo "commit=$(cd target/checkout && git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "version=$(mvn -f target/checkout help:evaluate -Dexpression=project.version -q -DforceStdout)" >> "$GITHUB_OUTPUT"
 
       # https://github.com/apache/tooling-actions/tree/main/upload-to-atr
       - name: Upload to ATR
         uses: apache/tooling-actions/upload-to-atr@7f40f0687f910141bc30c9d7070b2faa7cbb5cdf
         with:
-          version: ${{ inputs.version }}
+          version: ${{ steps.atr-compose.outputs.version }}
           project: ${{ steps.atr-compose.outputs.key }}
           source-commit: ${{ steps.atr-compose.outputs.commit }}
           src: atr-compose
