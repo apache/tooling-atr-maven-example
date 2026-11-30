@@ -67,12 +67,16 @@ jobs:
             -Daether.enhancedLocalRepository.localPrefix=${{ runner.temp }}/installed
         run: mvn release:prepare release:perform -e -B -V -DreleaseVersion="$VERSION"
 
-      - name: Prepare content for ATR
+      - name: Prepare content for ATR upload
         id: atr-compose
         run: |
           mkdir atr-compose
           cp target/checkout/target/*-source-release.* atr-compose/
           # consolidate everything that should be uploaded for release composition: sboms, njord bundle, or anything else
+
+      - name: Extract ATR parameters
+        id: atr-params
+        run: |
           echo "key=$(yq -r '.project.metadata.key' .asf.yaml)" >> "$GITHUB_OUTPUT"
           echo "commit=$(cd target/checkout && git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "version=$(mvn -f target/checkout help:evaluate -Dexpression=project.version -q -DforceStdout)" >> "$GITHUB_OUTPUT"
@@ -81,9 +85,9 @@ jobs:
       - name: Upload to ATR
         uses: apache/tooling-actions/upload-to-atr@7f40f0687f910141bc30c9d7070b2faa7cbb5cdf
         with:
-          version: ${{ steps.atr-compose.outputs.version }}
-          project: ${{ steps.atr-compose.outputs.key }}
-          source-commit: ${{ steps.atr-compose.outputs.commit }}
+          version: ${{ steps.atr-params.outputs.version }}
+          project: ${{ steps.atr-params.outputs.key }}
+          source-commit: ${{ steps.atr-params.outputs.commit }}
           src: atr-compose
 
       - name: Build site for release
