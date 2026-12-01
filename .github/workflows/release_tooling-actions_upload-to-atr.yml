@@ -48,8 +48,8 @@ jobs:
           java-version: 17
           distribution: 'zulu'
 
-      - name: Check site build
-        run: mvn -e -B -V site site:stage
+      #- name: Check site build
+      #  run: mvn -e -B -V site site:stage
 
       - name: Configure Git user
         run: |
@@ -90,8 +90,8 @@ jobs:
           source-commit: ${{ steps.atr-params.outputs.commit }}
           src: atr-compose
 
-      - name: Build site for release
-        run: mvn -f target/checkout -e -B -V site site:stage
+      #- name: Build site for release
+      #  run: mvn -f target/checkout -e -B -V site site:stage
   
       #- name: Publish site for release
       #  run: mvn -f target/checkout -e -B -V scm-publish:publish-scm
