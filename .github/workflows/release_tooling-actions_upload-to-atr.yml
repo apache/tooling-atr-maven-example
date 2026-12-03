@@ -37,11 +37,27 @@ jobs:
       # GitHub OIDC token exchanged by atr-maven-plugin for an ATR JWT (Trusted Publishing)
       id-token: write
 
+    env:
+      # recorded as a trailer in the release commits and checked before the upload
+      WORKFLOW_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+
     steps:
+      # The build definition must be the reviewed one on the default branch, not a copy modified on another branch.
+      - name: Check that the workflow runs from the default branch
+        if: github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          echo "::error title=Wrong branch::Releases must be run from the default branch '${DEFAULT_BRANCH}', not from '${REF}'."
+          exit 1
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # release:prepare pushes release commits and tag
           persist-credentials: true
+          # full history: local checkout by release:perform and first-parent check of the released commit
+          fetch-depth: 0
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -56,16 +72,46 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Prepare and Build Release with Maven, upload to ATR
+      - name: Prepare Release with Maven
+        id: prepare
         env:
           VERSION: ${{ inputs.version }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
           # also used by Maven builds forked by release plugin
           # split local repository - installed artifacts go to a temporary directory
           MAVEN_ARGS: >-
             -ntp
             -Daether.enhancedLocalRepository.split=true
             -Daether.enhancedLocalRepository.localPrefix=${{ runner.temp }}/installed
-        run: mvn release:prepare release:perform -e -B -V -DreleaseVersion="$VERSION"
+        run: |
+          # Git trailers attributing the release commits to the person who triggered this run
+          trailers=$'\n\n'"Triggered-by: ${TRIGGERING_ACTOR}"$'\n'"Workflow-run: ${WORKFLOW_RUN_URL}"
+          mvn release:prepare -e -B -V -DreleaseVersion="$VERSION" \
+            -DscmReleaseCommitComment="@{prefix} prepare release @{releaseLabel}${trailers}" \
+            -DscmDevelopmentCommitComment="@{prefix} prepare for next development iteration${trailers}"
+          # release:perform deletes release.properties
+          tag=$(sed -n 's/^scm\.tag=//p' release.properties | tr -d '\r')
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+      - name: Build Release with Maven
+        env:
+          # also used by Maven builds forked by release plugin
+          # split local repository - installed artifacts go to a temporary directory
+          MAVEN_ARGS: >-
+            -ntp
+            -Daether.enhancedLocalRepository.split=true
+            -Daether.enhancedLocalRepository.localPrefix=${{ runner.temp }}/installed
+        # build the tag from the local repository, which nobody else can modify, not from GitHub
+        run: mvn release:perform -e -B -V -DlocalCheckout=true
+
+      - name: Verify release commit
+        id: verify
+        env:
+          TAG: ${{ steps.prepare.outputs.tag }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          sha=$(.github/scripts/verify-release-commit.sh "$TAG" target/checkout "$DEFAULT_BRANCH" "$WORKFLOW_RUN_URL")
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
 
       - name: Prepare content for ATR upload
         id: atr-compose
@@ -78,8 +124,27 @@ jobs:
         id: atr-params
         run: |
           echo "key=$(yq -r '.project.metadata.key' .asf.yaml)" >> "$GITHUB_OUTPUT"
-          echo "commit=$(cd target/checkout && git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "version=$(mvn -f target/checkout help:evaluate -Dexpression=project.version -q -DforceStdout)" >> "$GITHUB_OUTPUT"
+          echo "version=$(mvn -f target/checkout -ntp help:evaluate -Dexpression=project.version -q -DforceStdout)" >> "$GITHUB_OUTPUT"
+
+      - name: Record release in job summary
+        env:
+          SHA: ${{ steps.verify.outputs.sha }}
+          TAG: ${{ steps.prepare.outputs.tag }}
+          VERSION: ${{ steps.atr-params.outputs.version }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          {
+            echo "## Release ${VERSION}"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Source commit | [\`${SHA}\`](${REPOSITORY_URL}/commit/${SHA}) |"
+            echo "| Tag | \`${TAG}\` |"
+            echo "| Version | \`${VERSION}\` |"
+            echo "| Triggered by | \`${TRIGGERING_ACTOR}\` |"
+            echo "| Workflow run | ${WORKFLOW_RUN_URL} |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # https://github.com/apache/tooling-actions/tree/main/upload-to-atr
       - name: Upload to ATR
@@ -87,7 +152,8 @@ jobs:
         with:
           version: ${{ steps.atr-params.outputs.version }}
           project: ${{ steps.atr-params.outputs.key }}
-          source-commit: ${{ steps.atr-params.outputs.commit }}
+          # the commit verified above, not the tag, which anyone with write access can move
+          source-commit: ${{ steps.verify.outputs.sha }}
           src: atr-compose
 
       #- name: Build site for release
