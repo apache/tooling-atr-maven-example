@@ -83,7 +83,7 @@ jobs:
 
       # https://github.com/apache/tooling-actions/tree/main/upload-to-atr
       - name: Upload to ATR
-        uses: apache/tooling-actions/upload-to-atr@7f40f0687f910141bc30c9d7070b2faa7cbb5cdf
+        uses: apache/tooling-actions/upload-to-atr@05f25e5f2c58bda6c624323f5c709dc37e545792 # v0.0.1
         with:
           version: ${{ steps.atr-params.outputs.version }}
           project: ${{ steps.atr-params.outputs.key }}
