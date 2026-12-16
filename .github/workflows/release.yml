@@ -49,7 +49,7 @@ jobs:
           distribution: 'zulu'
 
       - name: Check site build
-        run: mvn -e -B -V site site:stage
+        run: mvn -e -B -V package site site:stage
 
       - name: Configure Git user
         run: |
@@ -69,7 +69,7 @@ jobs:
         run: mvn release:prepare release:perform -e -B -V -Ppush-to-atr -DreleaseVersion="$VERSION"
 
       - name: Build site for release
-        run: mvn -f target/checkout -e -B -V site site:stage
+        run: mvn -f target/checkout -e -B -V package site site:stage
 
       #- name: Publish site for release
       #  run: mvn -f target/checkout -e -B -V scm-publish:publish-scm
