@@ -30,6 +30,7 @@ permissions: { }
 jobs:
   release:
     runs-on: ubuntu-26.04
+    environment: release
 
     permissions:
       # push release commits and tag
