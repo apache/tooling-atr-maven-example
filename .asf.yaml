@@ -47,6 +47,15 @@ github:
         # required by ATR GH Action upload protection check
         - type: creation
 
+  # https://github.com/apache/infrastructure-asfyaml#environments
+  environments:
+    release:
+      # default is 15 minutes
+      wait_timer: 0
+      deployment_branch_policy:
+        policies:
+          - name: main
+
 notifications:
   commits: commits@tooling.apache.org
   issues: issues@tooling.apache.org
