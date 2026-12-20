@@ -46,6 +46,27 @@ github:
         - type: non_fast_forward
         # required by ATR GH Action upload protection check
         - type: creation
+    # Release tags (`rel/*`) are immutable once created.
+    # Release candidate tags (`atr-maven-example-*`) are NOT protected: a failed vote must be able to delete them.
+    #
+    # Use raw rules, until a convenience notation for `restrict_update` is introduced.
+    # See: https://github.com/apache/infrastructure-asfyaml/issues/96
+    #
+    # The raw rules need to follow the syntax given in:
+    # https://docs.github.com/en/rest/repos/rules?apiVersion=2026-03-10#update-a-repository-ruleset
+    - name: "Tag protection"
+      target: tag
+      enforcement: active
+      bypass_actors: []
+      conditions:
+        ref_name:
+          include:
+            - "refs/tags/rel/*"
+          exclude: []
+      rules:
+        - type: deletion
+        - type: non_fast_forward
+        - type: update
 
 notifications:
   commits: commits@tooling.apache.org
